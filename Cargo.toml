@@ -1,0 +1,11 @@
+[package]
+name = "gcjson-to-fit"
+version = "0.1.0"
+edition = "2024"
+default-run = "gcjson_to_fit"
+
+[dependencies]
+anyhow = "1"
+fit-rust = { git = "https://github.com/bombsimon/fit-rust", branch = "workout-field-type-skip-last-rest" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
