@@ -1,7 +1,13 @@
 {
-  "name": "Rust dev container",
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "name": "gcjson-to-fit-devcontainer",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {
-    "ghcr.io/devcontainers/features/rust:1": {}
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:1": {
+      "version": "latest",
+      "moby": true
+    }
   }
 }
