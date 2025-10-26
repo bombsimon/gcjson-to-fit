@@ -57,6 +57,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48c757948c5ede0e46177b7add2e67155f70e33c07fea8284df6576da70b3719"
 
 [[package]]
+name = "fit-profile-parser"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+]
+
+[[package]]
 name = "fit-rust"
 version = "0.1.8"
 source = "git+https://github.com/bombsimon/fit-rust?branch=workout-field-type-skip-last-rest#9660976eae683c70fdc72be93b3e81facb8cd767"
@@ -71,6 +78,7 @@ name = "gcjson-to-fit"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "fit-profile-parser",
  "fit-rust",
  "serde",
  "serde_json",

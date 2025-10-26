@@ -1,5 +1,6 @@
 use crate::{Duration, Intensity, Sport, Target, Workout, WorkoutStep};
 
+use fit_profile_parser::profile::messages;
 use fit_rust::Fit;
 use fit_rust::protocol::{
     DataMessage, DefinitionMessage, FieldDefinition, FitDataMessage, FitDefinitionMessage,

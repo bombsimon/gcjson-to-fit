@@ -1,6 +1,8 @@
 use serde::Deserialize;
 
+pub mod fit_builder;
 pub mod to_fit;
+pub mod to_fit_v2;
 
 #[derive(Debug, Clone)]
 pub enum Sport {
