@@ -1,0 +1,9 @@
+{
+  "name": "gcjson-to-fit-devcontainer",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "latest"
+    }
+  }
+}
