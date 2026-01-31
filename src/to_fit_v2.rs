@@ -1,20 +1,17 @@
-use crate::{Duration, Intensity, Sport, Target, Workout, WorkoutStep, fit_builder::FitMessageBuilder};
-
-use fit_profile_parser::profile::messages;
-use fit_rust::Fit;
-use fit_rust::protocol::{
-    FitHeader, FitMessage, message_type::MessageType, value::Value,
+use crate::{
+    Duration, Intensity, Sport, Target, Workout, WorkoutStep, fit_builder::FitMessageBuilder,
 };
+
+use fit_rust::Fit;
+use fit_rust::protocol::{FitHeader, FitMessage, message_type::MessageType, value::Value};
 
 // Import profile types for type-safe constants
-use fit_profile_parser::profile::types::{
-    File as FitFile, Intensity as FitIntensity, Manufacturer, MesgNum,
-    Sport as FitSport, SubSport, WktStepDuration, WktStepTarget,
+use garmin_fit_types::profile::messages;
+use garmin_fit_types::profile::types::{
+    File as FitFile, Intensity as FitIntensity, Manufacturer, MesgNum, Sport as FitSport, SubSport,
+    WktStepDuration, WktStepTarget,
 };
-
-// ============================================================================
-// Conversion Functions
-// ============================================================================
+use garmin_fit_types::types::{WorkoutHr, WorkoutPower};
 
 /// Convert Sport to FIT numeric value
 fn sport_to_fit(sport: &Sport) -> u8 {
@@ -57,8 +54,8 @@ fn target_to_fit(target: &Target) -> (u8, u32, u32, u32) {
         Target::Hr { low, high } => (
             WktStepTarget::HeartRate as u8,
             0,
-            *low as u32 + 100,
-            *high as u32 + 100,
+            *low as u32 + WorkoutHr::BpmOffset as u32,
+            *high as u32 + WorkoutHr::BpmOffset as u32,
         ),
         Target::HrZone { zone } => (
             WktStepTarget::HeartRate as u8,
@@ -75,8 +72,8 @@ fn target_to_fit(target: &Target) -> (u8, u32, u32, u32) {
         Target::Power { low, high } => (
             WktStepTarget::Power as u8,
             0,
-            *low as u32 + 1000,
-            *high as u32 + 1000,
+            *low as u32 + WorkoutPower::WattsOffset as u32,
+            *high as u32 + WorkoutPower::WattsOffset as u32,
         ),
         Target::PowerZone { zone } => (WktStepTarget::Power as u8, *zone, 0xFFFFFFFF, 0xFFFFFFFF),
         Target::Cadence { low, high } => (
@@ -119,10 +116,6 @@ pub fn workout_to_fit(workout: &Workout) -> anyhow::Result<Fit> {
     })
 }
 
-// ============================================================================
-// FileId Message
-// ============================================================================
-
 fn create_file_id_messages() -> anyhow::Result<Vec<FitMessage>> {
     let mut messages = Vec::new();
     let (def_msg, data_msg) = crate::fit_builder::FitMessageBuilder::new()
@@ -149,10 +142,6 @@ fn create_file_id_messages() -> anyhow::Result<Vec<FitMessage>> {
     Ok(messages)
 }
 
-// ============================================================================
-// FileCreator Message
-// ============================================================================
-
 fn create_file_creator_messages() -> anyhow::Result<Vec<FitMessage>> {
     let (def_msg, data_msg) = FitMessageBuilder::new()
         .field(&messages::FileCreator::HardwareVersion, Value::U8(0))
@@ -161,10 +150,6 @@ fn create_file_creator_messages() -> anyhow::Result<Vec<FitMessage>> {
 
     Ok(vec![def_msg, data_msg])
 }
-
-// ============================================================================
-// Workout Message
-// ============================================================================
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum StepDefType {
@@ -190,13 +175,22 @@ fn create_workout_messages(workout: &Workout) -> anyhow::Result<Vec<FitMessage>>
         .field(&messages::Workout::WktName, Value::String(name_str))
         .field(&messages::Workout::PoolLength, Value::U32(0))
         .field(&messages::Workout::PoolLengthUnit, Value::U8(1))
-        .field(&messages::Workout::UnknownField23, Value::U8(0))
-        .field(&messages::Workout::UnknownField21, Value::U32(0))
-        .field(&messages::Workout::UnknownField24, Value::U8(0))
-        .field(&messages::Workout::UnknownField22, Value::U32(0))
-        .field(&messages::Workout::Sport, Value::U8(sport_to_fit(&workout.sport)))
-        .field(&messages::Workout::SubSport, Value::U8(SubSport::Generic as u8))
-        .field(&messages::Workout::Capabilities, Value::U32(flattened_count as u32))
+        .field(&messages::Workout::Time, Value::U32(0))
+        .field(&messages::Workout::Distance, Value::U32(0))
+        // .field(&messages::Workout::UnknownField23, Value::U8(0))
+        // .field(&messages::Workout::UnknownField24, Value::U8(0))
+        .field(
+            &messages::Workout::Sport,
+            Value::U8(sport_to_fit(&workout.sport)),
+        )
+        .field(
+            &messages::Workout::SubSport,
+            Value::U8(SubSport::Generic as u8),
+        )
+        .field(
+            &messages::Workout::Capabilities,
+            Value::U32(flattened_count as u32),
+        )
         .field(&messages::Workout::NumValidSteps, Value::U16(message_count))
         .field(&messages::Workout::MessageIndex, Value::U16(0))
         .build(MessageType::Workout, 0);
@@ -217,10 +211,6 @@ fn create_workout_messages(workout: &Workout) -> anyhow::Result<Vec<FitMessage>>
 
     Ok(messages)
 }
-
-// ============================================================================
-// WorkoutStep Messages
-// ============================================================================
 
 fn create_workout_step_messages(steps: &[WorkoutStep]) -> anyhow::Result<Vec<FitMessage>> {
     let mut messages = Vec::new();
@@ -294,7 +284,10 @@ fn emit_memo_glob(
     let (def_msg, data_msg) = FitMessageBuilder::new()
         .field(&messages::MemoGlob::PartIndex, Value::U32(0))
         .field(&messages::MemoGlob::MesgNum, Value::U16(parent_msg_num))
-        .field(&messages::MemoGlob::ParentIndex, Value::U16(parent_msg_index))
+        .field(
+            &messages::MemoGlob::ParentIndex,
+            Value::U16(parent_msg_index),
+        )
         .field(&messages::MemoGlob::FieldNum, Value::U8(field_num))
         .field(&messages::MemoGlob::Data, Value::ArrU8(text_bytes))
         .build(MessageType::MemoGlob, 0);
@@ -347,16 +340,37 @@ fn emit_single_step(
 
     // Build the message with builder
     let mut builder = FitMessageBuilder::new()
-        .field(&messages::WorkoutStep::MessageIndex, Value::U16(message_index))
-        .field(&messages::WorkoutStep::Intensity, Value::U8(intensity_to_fit(&step.intensity)))
-        .field(&messages::WorkoutStep::CustomTargetValueLow, Value::U32(target_low))
-        .field(&messages::WorkoutStep::CustomTargetValueHigh, Value::U32(target_high))
+        .field(
+            &messages::WorkoutStep::MessageIndex,
+            Value::U16(message_index),
+        )
+        .field(
+            &messages::WorkoutStep::Intensity,
+            Value::U8(intensity_to_fit(&step.intensity)),
+        )
+        .field(
+            &messages::WorkoutStep::CustomTargetValueLow,
+            Value::U32(target_low),
+        )
+        .field(
+            &messages::WorkoutStep::CustomTargetValueHigh,
+            Value::U32(target_high),
+        )
         .field(&messages::WorkoutStep::TargetValue, Value::U32(target_zone))
         .field(&messages::WorkoutStep::TargetType, Value::U8(target_type))
-        .field(&messages::WorkoutStep::SecondaryTargetType, secondary_target_type)
+        .field(
+            &messages::WorkoutStep::SecondaryTargetType,
+            secondary_target_type,
+        )
         .field(&messages::WorkoutStep::SecondaryTargetValue, Value::U32(0))
-        .field(&messages::WorkoutStep::DurationType, Value::U8(duration_type))
-        .field(&messages::WorkoutStep::DurationValue, Value::U32(duration_value));
+        .field(
+            &messages::WorkoutStep::DurationType,
+            Value::U8(duration_type),
+        )
+        .field(
+            &messages::WorkoutStep::DurationValue,
+            Value::U32(duration_value),
+        );
 
     // Add WktStepName field if description exists
     if let Some(desc) = &step.description {
@@ -396,11 +410,23 @@ fn emit_repeat_step(
     // - TargetValue (field 4) = iterations
     // - SkipLastRest (field 18) = skip_last_rest_step
     let (def_msg, data_msg) = FitMessageBuilder::new()
-        .field(&messages::WorkoutStep::MessageIndex, Value::U16(message_index))
-        .field(&messages::WorkoutStep::DurationType, Value::U8(WktStepDuration::RepeatUntilStepsCmplt as u8))
-        .field(&messages::WorkoutStep::DurationValue, Value::U32(first_child_index as u32))
+        .field(
+            &messages::WorkoutStep::MessageIndex,
+            Value::U16(message_index),
+        )
+        .field(
+            &messages::WorkoutStep::DurationType,
+            Value::U8(WktStepDuration::RepeatUntilStepsCmplt as u8),
+        )
+        .field(
+            &messages::WorkoutStep::DurationValue,
+            Value::U32(first_child_index as u32),
+        )
         .field(&messages::WorkoutStep::TargetValue, Value::U32(iterations))
-        .field(&messages::WorkoutStep::SkipLastRest, Value::U8(if skip_last_rest_step { 1 } else { 0 }))
+        .field(
+            &messages::WorkoutStep::SkipLastRecover,
+            Value::U8(if skip_last_rest_step { 1 } else { 0 }),
+        )
         .build(MessageType::WorkoutStep, 0);
 
     if needs_new_def {
@@ -412,10 +438,6 @@ fn emit_repeat_step(
 
     Ok(())
 }
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
 
 fn count_steps(steps: &[WorkoutStep]) -> (usize, u16) {
     count_steps_internal(steps)

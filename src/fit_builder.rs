@@ -1,4 +1,4 @@
-use fit_profile_parser::profile::messages::FitFieldMetadata;
+use garmin_fit_types::profile::messages::FitFieldMetadata;
 
 use fit_rust::protocol::{
     DataMessage, DefinitionMessage, FieldDefinition, FitDataMessage, FitDefinitionMessage,
